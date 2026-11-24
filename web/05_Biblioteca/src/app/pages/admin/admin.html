@@ -1,0 +1,17 @@
+<h1>Panel de administración</h1>
+
+<nav>
+  <a routerLink="libros" routerLinkActive="activo">
+    Gestión de libros
+  </a>
+
+  <a routerLink="editar/1" routerLinkActive="activo">
+    Editar libro
+  </a>
+
+  <button (click)="cerrarSesion()">
+    Cerrar sesión
+  </button>
+</nav>
+
+<router-outlet />

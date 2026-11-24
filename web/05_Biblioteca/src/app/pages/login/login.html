@@ -1,0 +1,15 @@
+<section>
+  <h2>Acceso de administración (Login simulado)</h2>
+
+  @if (returnUrl()) {
+    <p>Debes iniciar sesión para acceder a: <strong>{{ returnUrl() }}</strong></p>
+  }
+
+  @if (authService.estaAutenticado()) {
+    <p>Sesión iniciada como administrador.</p>
+    <button (click)="cerrarSesion()">Cerrar sesión</button>
+  } @else {
+    <p>Haz clic en el botón para simular el inicio de sesión como administrador.</p>
+    <button (click)="iniciarSesion()">Iniciar sesión</button>
+  }
+</section>

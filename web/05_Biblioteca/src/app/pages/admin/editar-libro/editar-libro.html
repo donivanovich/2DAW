@@ -1,0 +1,28 @@
+@if (libro(); as libroActual) {
+  <section>
+    <h2>Editar título del libro #{{ libroActual.id }}</h2>
+
+    <p>Autor: {{ libroActual.autor }} | Género: {{ libroActual.genero }}</p>
+
+    <form (ngSubmit)="guardar()">
+      <label for="titulo">Título:</label>
+      <input
+        id="titulo"
+        name="titulo"
+        type="text"
+        [ngModel]="tituloEditado()"
+        (ngModelChange)="tituloEditado.set($event)"
+      />
+
+      <button type="submit">Guardar</button>
+    </form>
+
+    @if (tieneCambiosSinGuardar()) {
+      <p><em>Hay cambios sin guardar.</em></p>
+    }
+
+    <p>
+      <a routerLink="/admin/libros">Volver al listado de administración</a>
+    </p>
+  </section>
+}

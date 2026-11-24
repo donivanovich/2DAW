@@ -1,0 +1,14 @@
+<section>
+  <h2>Gestión de libros</h2>
+
+  <p>Selecciona un libro para editar su título:</p>
+
+  <ul>
+    @for (libro of libros; track libro.id) {
+      <li>
+        <strong>{{ libro.titulo }}</strong> ({{ libro.autor }}) -
+        <a [routerLink]="['/admin/editar', libro.id]">Editar título</a>
+      </li>
+    }
+  </ul>
+</section>

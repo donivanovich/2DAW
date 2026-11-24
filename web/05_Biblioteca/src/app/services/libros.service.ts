@@ -1,11 +1,18 @@
 import { Injectable } from '@angular/core';
 
+export interface Libro {
+  id: number;
+  titulo: string;
+  autor: string;
+  genero: string;
+}
+
 @Injectable({
   providedIn: 'root'
 })
 export class LibrosService {
 
-  private libros = [
+  private libros: Libro[] = [
     { id: 1, titulo: 'Don Quijote', autor: 'Cervantes', genero: 'novela' },
     { id: 2, titulo: 'La Odisea', autor: 'Homero', genero: 'epica' },
     { id: 3, titulo: 'Cien años de soledad', autor: 'García Márquez', genero: 'novela' },
@@ -24,6 +31,13 @@ export class LibrosService {
 
   obtenerPorId(id: number) {
     return this.libros.find(libro => libro.id === id);
+  }
+
+  actualizarTitulo(id: number, nuevoTitulo: string) {
+    const libro = this.obtenerPorId(id);
+    if (libro) {
+      libro.titulo = nuevoTitulo;
+    }
   }
 
   idSiguiente(id: number) {
