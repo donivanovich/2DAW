@@ -58,6 +58,17 @@ function Details({
   }, [pokemon]);
 
   useEffect(() => {
+    if (!pokemon) return;
+    const formattedId = `#${String(pokemon.id).padStart(3, "0")}`;
+    const displayName =
+      pokemon.name.charAt(0).toUpperCase() + pokemon.name.slice(1);
+    document.title = `${formattedId} ${displayName} · Pokédex Nacional`;
+    return () => {
+      document.title = "Pokédex Nacional";
+    };
+  }, [pokemon]);
+
+  useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === "ArrowLeft" && prevPokemon) {
         navigate(`/pokemon/${prevPokemon.id}`);

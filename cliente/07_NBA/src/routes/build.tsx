@@ -9,11 +9,18 @@ import DreamCourt, {
 } from '#/components/build/DreamCourt'
 import PlayerPicker from '#/components/build/PlayerPicker'
 import { getSeasonData } from '#/data/seasons'
+import { buildSeoHead } from '#/lib/seo'
 import type { Player } from '#/types/Player'
 
 const BUILD_SEASON = '26-27'
 
 export const Route = createFileRoute('/build')({
+    head: () =>
+        buildSeoHead({
+            title: 'Build Your Dream Five | NBA Hub',
+            description: `Pick your starting five from Season ${BUILD_SEASON} NBA stars across all five court positions or generate a random lineup.`,
+            path: '/build',
+        }),
     component: BuildDreamFivePage,
 })
 
