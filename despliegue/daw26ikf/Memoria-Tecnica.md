@@ -41,7 +41,8 @@
   - [17. Anexos e inventario íntegro de capturas](#17-anexos-e-inventario-íntegro-de-capturas)
     - [17.1. Notas de reproducción de comandos](#171-notas-de-reproducción-de-comandos)
     - [17.2. Inventario de evidencias](#172-inventario-de-evidencias)
-    - [17.3. Contradicciones y limitaciones detectadas](#173-contradicciones-y-limitaciones-detectadas)
+    - [17.3. Revisión final de evidencias E80–E92](#173-revisión-final-de-evidencias-e80e92)
+    - [17.4. Contradicciones y limitaciones detectadas](#174-contradicciones-y-limitaciones-detectadas)
 
 ## 1. Introducción y objetivos
 
@@ -77,7 +78,10 @@ El host declarado en la documentación previa dispone de Intel Core i5-9600K, se
 | NODO3-WINDOWS | 2 vCPU | 4 GB | 50 GB | Windows Server Core, IIS y PHP justifican más memoria y almacenamiento asignados. |
 | NODO4-DATABASE | 2 vCPU | 2 GB | 25 GB | MariaDB centralizada para datos de prueba de volumen pequeño. |
 
-La asignación es ajustada al equipo anfitrión y separa responsabilidades para evitar concentrar proxy, aplicación y base de datos en un único sistema. Las capturas de creación no permiten verificar de forma concluyente todos los valores de RAM inicial, memoria dinámica, CPU y capacidad final de disco de cada VM. E02, E08, E14 y E33 muestran paneles de configuración parciales; en E02 aparece memoria alrededor de 4096 MB y dos procesadores, mientras que los demás valores deben considerarse planificados salvo prueba legible específica. No se confunde memoria inicial con máximo dinámico.
+La asignación es ajustada al equipo anfitrión y separa responsabilidades para evitar concentrar proxy, aplicación y base de datos en un único sistema. E82 confirma dos vCPU por VM, RAM inicial de 2 GB para NODO1/NODO2/NODO4 y 4 GB para NODO3, con memoria dinámica habilitada y máximos respectivos de 2/3/4/2 GB. Los discos configurados son 25/25/50/25 GB; los VHD son diferenciales y el espacio ocupado visible es 10,72/0,66/1,57/10,47 GB. El tamaño ocupado del archivo no se confunde con la capacidad configurada del disco virtual.
+
+**Evidencia E82. Recursos configurados en las cuatro VMs.**  
+![CPU, memoria dinámica y discos de las cuatro máquinas virtuales](capturas/E82_Recursos_Reales_Cuatro_VMs.png)
 
 ### 2.3. Arquitectura lógica
 
@@ -162,7 +166,10 @@ E08 presenta el panel de creación de NODO2 con dos vCPU visibles, adaptador `DA
 
 ### 4.3. NODO3-WINDOWS
 
-E02 recoge la creación de la VM Windows con dos procesadores, 4096 MB visibles y disco virtual. E03 muestra el instalador de Windows Server. E04 muestra hostname `NODO3-WINDOWS` y el usuario personalizado `DAW26IKF` dentro del grupo local de administradores. E05 refleja interfaz y parámetros IP; E07 muestra salida a Internet, resolución externa y prueba TCP 443. La actividad usa Windows Server 2022 Standard Core. Server Core es una instalación sin escritorio gráfico completo, administrada principalmente mediante consola y herramientas remotas; reduce componentes instalados. Las capturas posteriores muestran IIS mediante navegador, pero no acreditan el SKU/licencia de forma autónoma.
+E02 recoge la creación de la VM Windows con dos procesadores, 4096 MB visibles y disco virtual. E03 muestra el instalador de Windows Server. E04 muestra hostname `NODO3-WINDOWS` y el usuario personalizado `DAW26IKF` dentro del grupo local de administradores. E05 refleja interfaz y parámetros IP; E07 muestra salida a Internet y prueba TCP 443. E83 confirma Windows Server 2022 Standard Server Core, versión/build 10.0.20348; `DISM /Online /Get-CurrentEdition` muestra `ServerStandardCor`, salida truncada coherente con la edición instalada.
+
+**Evidencia E83. Edición y tipo de instalación de Windows en NODO3.**  
+![Windows Server 2022 Standard Server Core](capturas/E83_NODO3_Edicion_Windows_Server_Core.png)
 
 **Evidencias E02–E05. Alta, instalación e identidad de NODO3.**  
 ![Creación de NODO3](capturas/E02_NODO3_Creacion_Maquina_Virtual.png)  
@@ -172,7 +179,7 @@ E02 recoge la creación de la VM Windows con dos procesadores, 4096 MB visibles 
 
 ### 4.4. NODO4-DATABASE
 
-E14 muestra creación de VM y adaptador de red del proyecto; E15 la pantalla de inicio de sesión Ubuntu; E16 los parámetros de red con IP `.40`. Las capturas posteriores identifican el equipo como `NODO4-DATABASE` y usuario `daw26ikf`. La capacidad de disco y la memoria dinámica máxima no quedan suficientemente legibles para confirmarlas.
+E14 muestra creación de VM y adaptador de red del proyecto; E15 la pantalla de inicio de sesión Ubuntu; E16 los parámetros de red con IP `.40`. Las capturas posteriores identifican el equipo como `NODO4-DATABASE` y usuario `daw26ikf`. E82 consolida los recursos configurados de esta VM junto a los otros tres nodos.
 
 **Evidencias E14–E16. Creación, arranque y direccionamiento de NODO4.**  
 ![Creación de NODO4](capturas/E14_NODO4_Creacion.png)  
@@ -181,12 +188,14 @@ E14 muestra creación de VM y adaptador de red del proyecto; E15 la pantalla de 
 
 ## 5. Configuración de red y resolución de nombres
 
-La red usa máscara `255.255.255.0` (`/24`), con `.1` para el host/gateway y `.10`, `.20`, `.30`, `.40` para los nodos. Las capturas de IP fija y conectividad acreditan varios tramos, pero no muestran una tabla de configuración de los cuatro nodos tomada en una misma sesión. E75 muestra `Resolve-DnsName daw26ikf.test` resolviendo a `10.28.3.10`; E42 muestra el acceso web usando ese nombre. No se ha encontrado evidencia de un DNS autoritativo central ni de Active Directory. La resolución puede depender de configuración local/hosts; el mecanismo concreto y su distribución a otros nodos quedan pendientes de documentar. No se afirma que se haya instalado Active Directory.
+La red usa máscara `255.255.255.0` (`/24`), con `.1` para el host/gateway y `.10`, `.20`, `.30`, `.40` para los nodos. E81 muestra que el cliente Windows resuelve `daw26ikf.test` mediante una entrada de `hosts` hacia `10.28.3.10`; esto no acredita distribución central ni la resolución en todos los nodos. E87 muestra en NODO2 el Netplan activo `/etc/netplan/01-network-manager-all.yaml`, dirección `.20/24`, ruta por `.1` y resolutores `1.1.1.1` y `8.8.8.8`, además del estado de `resolvectl`. No se afirma que se haya instalado Active Directory.
 
-**Evidencia E75. Resolución del dominio hacia el balanceador.**  
-![Resolución del nombre interno](capturas/E75_PRUEBA_Resolucion_Nombres_Balanceador.png)
+**Evidencias E75 y E81. Resolución del dominio hacia el balanceador.**  
+![Resolución del nombre interno](capturas/E75_PRUEBA_Resolucion_Nombres_Balanceador.png)  
+![Método hosts y resolución en Windows](capturas/E81_Nombres_Dominio_Metodo_Resolucion.png)  
+![Configuración Netplan y DNS de NODO2](capturas/E87_NODO2_Netplan_DNS.png)
 
-*Validación:* desde el Windows mostrado, `daw26ikf.test` resuelve a `.10`. Esto valida el resultado en ese cliente, no la replicación DNS para toda la red.
+*Validación:* E81 identifica el mecanismo local `hosts` y la resolución a `.10` en ese cliente; E87 documenta la configuración DNS de NODO2, independiente del nombre interno. No se demuestra una resolución central ni uniforme en toda la red.
 
 ## 6. Configuración del nodo 4: base de datos centralizada
 
@@ -196,16 +205,17 @@ E17 recoge la instalación de MariaDB; E18 muestra comprobaciones de seguridad i
 
 ### 6.4–6.6. Firewall, esquema y persistencia
 
-E20 muestra reglas UFW para el puerto 3306 desde `10.28.3.20` y `10.28.3.30`, con política entrante restrictiva. E21 muestra las concesiones de `daw26ikf_app` limitadas a las IP de los dos backends. E22 contiene la estructura de `alumnos`; se observan `id`, `nombre`, `email` y `fecha_alta`. E23 muestra datos de prueba, entre ellos Ana García y Luis Martín, y consulta de filas. La base declarada es `daw26ikf_db`. E24–E25 prueban conexión desde NODO2 y consulta. E58, E59 y E79 son pruebas adicionales desde los backends; E78 demuestra fallo TCP 3306 desde el host.
+E20 muestra reglas UFW para el puerto 3306 desde `10.28.3.20` y `10.28.3.30`, con política entrante restrictiva. E21 es evidencia histórica de grants, pero no se incrusta por su exposición de hash; E88 también muestra un hash. E91 es la captura saneada: consulta de `information_schema.SCHEMA_PRIVILEGES` muestra únicamente `DELETE`, `INSERT`, `SELECT` y `UPDATE` sobre `daw26ikf_db` para las cuentas de `.20` y `.30`, ocho filas en total, sin hashes. E22 contiene la estructura de `alumnos`; se observan `id`, `nombre`, `email` y `fecha_alta`. E23 muestra datos de prueba, entre ellos Ana García y Luis Martín, y consulta de filas. La base declarada es `daw26ikf_db`. E24–E25 prueban conexión desde NODO2 y consulta. E58, E59 y E79 son pruebas adicionales desde los backends; E78 demuestra fallo TCP 3306 desde el host.
 
-No se reproducen contraseñas ni hash/credenciales. La aplicación usa una cuenta dedicada; las capturas de grants muestran privilegios sobre la base del proyecto y hosts restringidos, aunque conviene revisar en el SQL original si esos privilegios son mínimos para CRUD.
+No se reproducen contraseñas ni hashes/credenciales. E91 confirma los privilegios mínimos de CRUD en ambos hosts mediante `information_schema`; la captura no revela hash de autenticación.
 
 **Evidencias E17–E23. MariaDB, reglas de acceso y datos.**  
 ![Instalación de MariaDB](capturas/E17_NODO4_MariaDB_Instalacion.png)  
 ![Configuración de seguridad de MariaDB](capturas/E18_NODO4_MariaDB_Seguridad.png)  
 ![Escucha de MariaDB](capturas/E19_NODO4_MariaDB_Red.png)  
 ![Firewall de NODO4](capturas/E20_NODO4_Firewall.png)  
-![Usuarios y permisos de MariaDB](capturas/E21_NODO4_DB_Usuarios_Permisos.png)  
+**Evidencia E91. Privilegios mínimos de MariaDB sin hashes.**  
+![Permisos CRUD limitados a los dos backends](capturas/E91_NODO4_Minimos_Privilegios_Sin_Hash.png)  
 ![Tabla alumnos](capturas/E22_NODO4_DB_Tabla_Alumnos.png)  
 ![Datos de prueba](capturas/E23_NODO4_DB_Datos_Prueba.png)
 
@@ -228,13 +238,18 @@ El acceso HTTP desde el cliente a `.20` falla en E46/E77, mientras el acceso des
 
 ## 8. Configuración del nodo 3: servidor web Windows
 
-E30 muestra la página de bienvenida de IIS; E31 muestra `phpinfo()` e identifica PHP 8.2.12 bajo IIS/FastCGI en Windows Server. E32 presenta la aplicación CRUD y su listado. E48 enseña configuración de firewall HTTP que limita el origen a NODO1; E49 muestra `Test-NetConnection 10.28.3.30 -Port 80` fallido desde el host y E50 una conexión permitida desde NODO1. E59 confirma el acceso MariaDB desde NODO3.
+E30 muestra la página de bienvenida de IIS; E31 muestra `phpinfo()` e identifica PHP 8.2.12 bajo IIS/FastCGI en Windows Server. E32 presenta la aplicación CRUD y su listado. E84–E86 documentan alta, edición y eliminación atendidas por `NODO3-WINDOWS`, con comprobaciones del estado del registro en NODO4. E48 enseña configuración de firewall HTTP que limita el origen a NODO1; E49 muestra `Test-NetConnection 10.28.3.30 -Port 80` fallido desde el host y E50 una conexión permitida desde NODO1. E59 confirma el acceso MariaDB desde NODO3.
 
 **Evidencias E29–E32. Red, IIS, PHP FastCGI y aplicación.**  
 ![Conectividad de NODO3](capturas/E29_NODO3_Red_Conectividad.png)  
 ![IIS en funcionamiento](capturas/E30_NODO3_IIS_Funcionando.png)  
 ![PHP mediante FastCGI](capturas/E31_NODO3_PHP_FastCGI.png)  
 ![CRUD en NODO3](capturas/E32_NODO3_CRUD_Listado.png)
+
+**Evidencias E84–E86. Operaciones CRUD atendidas por NODO3.**  
+![Alta persistida](capturas/E84_NODO3_CRUD_Alta.png)  
+![Edición persistida](capturas/E85_NODO3_CRUD_Edicion.png)  
+![Eliminación verificada](capturas/E86_NODO3_CRUD_Eliminacion.png)
 
 La diferencia de versión PHP frente a NODO2 (8.2.12 frente a 8.1.2) es real y puede afectar compatibilidad; las operaciones observadas indican que la aplicación básica funciona en ambos. No se dispone de una comparación automatizada de todo el comportamiento ni del código desplegado para demostrar igualdad byte a byte.
 
@@ -250,13 +265,13 @@ E38 y E69 muestran `NODO2` con `weight=3` y `NODO3` con `weight=1`. Es una propo
 
 ### 9.5–9.6. HTTP, HTTPS y CA
 
-E39 muestra creación de CA/certificados con OpenSSL; E40 y E73 muestran certificado de servidor para `daw26ikf.test` y datos del sujeto/emisor. E42 muestra navegador accediendo al dominio con conexión aceptada y confianza en la CA en el cliente mostrado. E43 presenta respuesta HTTP 301 con `Location: https://daw26ikf.test/crud/`. E76 muestra solicitud HTTPS desde Windows con respuesta 200 y `X-Backend-Server: 10.28.3.20`; el comando visible incluye `--ssl-no-revoke`, opción que omite la comprobación de revocación en ese cliente, por lo que no se ha validado la revocación. La confianza de CA se acredita por E42 en navegador y por esa respuesta curl bajo las condiciones de la captura; no se debe generalizar a equipos no configurados.
+E39 muestra creación de CA/certificados con OpenSSL; E40 y E73 muestran certificado de servidor para `daw26ikf.test` y datos del sujeto/emisor. E42 muestra navegador accediendo al dominio con confianza en la CA en el cliente mostrado. E43 presenta respuesta HTTP 301 hacia HTTPS. E76 muestra respuesta HTTPS 200, pero usa `--ssl-no-revoke` y no comprueba revocación. E89 muestra la URI CDP incluida en el certificado; E90 acredita que la CRL publicada en `/pki/daw26ikf-ca.crl` responde HTTP 200 con tipo `application/pkix-crl` y fechas de validez. E92 ejecuta `certutil -urlfetch -verify` sobre el certificado del dominio: la descarga de la CRL base indicada por el CDP concluye correctamente, aparece `CertUtil: -verify command completed successfully` y se informa que la comprobación de revocación del certificado final fue correcta. Esto verifica el certificado y la CRL en el cliente mostrado y momento de la captura; no se generaliza a clientes no configurados.
 
 La CA raíz firma/confirma la cadena de confianza; el certificado de servidor identifica el nombre `daw26ikf.test` y se presenta durante TLS. La clave privada se conserva fuera de este documento. El periodo de validez no se transcribe por no resultar legible con suficiente precisión.
 
 ### 9.7–9.8. Hardening y validación
 
-E70–E71 muestran configuración NGINX y `nginx -T`/validación/escucha de puertos. Se observan ajustes de ocultación de versión (incluido `server_tokens off`) y cabeceras de seguridad; las capturas no justifican afirmar que toda cabecera identificativa haya desaparecido ni que se haya realizado una auditoría completa de TLS. E72 muestra NGINX habilitado al arranque. E40–E43 documentan certificado, HTTPS y redirección.
+E70–E71 muestran configuración NGINX y validación/escucha de puertos; E72 muestra NGINX habilitado al arranque. E80 confirma `server_tokens off`: la respuesta muestra `Server: nginx` sin versión tanto en HTTP como HTTPS, con `X-Backend-Server` conservada. E80 valida las rutas capturadas, no todas las rutas posibles ni todas las cabeceras PHP. E40–E43 y E89–E92 documentan certificado, HTTPS, redirección y revocación.
 
 **Evidencias E36–E43 y E69–E73. Proxy, configuración, TLS y redirección.**  
 ![NGINX instalado](capturas/E36_NODO1_NGINX_Funcionando.png)  
@@ -271,7 +286,11 @@ E70–E71 muestran configuración NGINX y `nginx -T`/validación/escucha de puer
 ![Configuración NGINX consolidada](capturas/E70_NODO1_Configuracion_Completa_NGINX.png)  
 ![Validación y puertos NGINX](capturas/E71_NODO1_NGINX_Validacion_y_Puertos.png)  
 ![Arranque automático NGINX](capturas/E72_NODO1_NGINX_Arranque_Automatico.png)  
-![Certificado presentado por NGINX](capturas/E73_NODO1_Certificado_HTTPS.png)
+![Certificado presentado por NGINX](capturas/E73_NODO1_Certificado_HTTPS.png)  
+![Ocultación de versión NGINX](capturas/E80_NODO1_Ocultacion_Version_NGINX.png)  
+![HTTPS y punto de distribución CRL](capturas/E89_HTTPS_Revocacion_CRL.png)  
+![CRL publicada por HTTP](capturas/E90_NODO1_CRL_Publicacion_HTTP.png)  
+![Comprobación de revocación de certificado](capturas/E92_NODO1_Verificacion_Revocacion_CRL.png)
 
 ## 10. Seguridad y segmentación
 
@@ -286,25 +305,25 @@ El diseño busca que NODO1 sea el punto de entrada web, que los backends solo re
 | MariaDB desde NODO2/NODO3 | E24–E25, E58–E59, E79 | Conexión/consulta permitida desde backends. |
 | MariaDB desde NODO1 | E44, E57 | TCP 3306 falla desde el balanceador. |
 | MariaDB desde host Windows | E78 | TCP 3306 falla aunque ping responde. |
-| Restricciones de usuario DB | E20–E21 | Firewall y grants acotan origen y cuenta de aplicación. |
+| Restricciones de usuario DB | E20, E91 | Firewall y grants CRUD acotan acceso a los dos backends; E91 no expone hashes. |
 
 El acceso de administración (SSH/RDP) no se documenta mediante un inventario de reglas ni una prueba completa. No se afirma que esos planos estén aislados. Tampoco se ha demostrado desde todos los clientes posibles que `.20`, `.30` o `.40` resulten inaccesibles; las pruebas cubren host Windows y balanceador para los orígenes indicados.
 
 ## 11. Validación funcional de la aplicación CRUD
 
-La aplicación se sirve en `/crud/` a través del dominio y del proxy. El navegador identifica servidor, base de datos y filas. Las capturas de algunas operaciones muestran el backend directamente en la página, otras no permiten adjudicar con certeza el servidor que atendió. No se atribuye un backend si no aparece el identificador.
+La aplicación se sirve en `/crud/` a través del dominio y del proxy. El navegador identifica servidor, base de datos y filas. E84–E86 identifican explícitamente NODO3 en las respuestas de alta, edición y eliminación, y acompañan las comprobaciones correspondientes en NODO4; E27–E28 y E63–E68 documentan operaciones adicionales, aunque algunas no identifican el backend que atendió.
 
 ### 11.1. Crear y leer
 
-E27 muestra el listado de alumnos y formulario, con `NODO2-LINUX` indicado como servidor. E63 muestra alta de un alumno mientras NODO3 está apagado; demuestra disponibilidad de la operación durante esa caída en la prueba representada. E23/E54/E64 muestran consultas de la base de datos para verificar filas y persistencia, aunque E64 incluye también un error de consulta previo (tabla `daw26ikf.alumno` inexistente) y luego una consulta correcta sobre `alumnos`. Ese error es diagnóstico y no se presenta como fallo persistente de la aplicación. La URL visible de aplicación es `/crud/`; el nombre de host se obtiene mediante el dominio del proxy en las pruebas HTTPS.
+E27 muestra el listado de alumnos y formulario, con `NODO2-LINUX` indicado como servidor. E63 muestra alta de un alumno mientras NODO3 está apagado; E84 confirma alta atendida por NODO3 y la fila correspondiente en NODO4. E23/E54/E64 muestran consultas de la base de datos para verificar filas y persistencia; E64 incluye un error previo de tabla singular y luego una consulta correcta sobre `alumnos`. La URL visible de aplicación es `/crud/`.
 
 ### 11.2. Actualizar
 
-E67 muestra el formulario de edición y el listado actualizado. La captura no identifica de forma inequívoca el backend en la respuesta; prueba edición en la interfaz, no necesariamente la ruta exacta de la petición. La consulta posterior en DB es la comprobación adecuada, pero no hay una captura independiente inequívoca de consulta post-edición etiquetada.
+E67 muestra una edición adicional. E85 identifica NODO3 como servidor y muestra el valor actualizado en la consulta de NODO4, acreditando la operación y persistencia de esa edición.
 
 ### 11.3. Eliminar
 
-E28 muestra diálogo de confirmación de borrado y E68 la operación/página resultante; E28 tiene el cuadro de confirmación visible, por lo que aislada no demuestra que se completase el borrado. E68 aporta el resultado de la operación en la interfaz. E27/E32 permiten observar listados, pero no existe evidencia inequívoca de una consulta SQL posterior al borrado con el registro concreto ausente.
+E28 muestra diálogo de confirmación y E68 un resultado de eliminación adicional. E86 identifica NODO3 y la consulta de NODO4 ya no contiene el registro eliminado, acreditando el resultado persistente de la operación.
 
 **Evidencias CRUD.**  
 ![Listado CRUD en NODO2](capturas/E27_NODO2_CRUD_Listado.png)  
@@ -312,6 +331,7 @@ E28 muestra diálogo de confirmación de borrado y E68 la operación/página res
 ![Listado CRUD en NODO3](capturas/E32_NODO3_CRUD_Listado.png)  
 ![Edición de alumno](capturas/E67_CRUD_Edicion_Alumno.png)  
 ![Eliminación de alumno](capturas/E68_CRUD_Eliminacion_Alumno.png)
+![CRUD completo atendido por NODO3](capturas/E84_NODO3_CRUD_Alta.png)
 
 No se pudo inspeccionar el código fuente del proyecto porque no hay archivos de aplicación visibles en la raíz del material proporcionado, solo memoria y capturas. Por tanto, consultas preparadas, validación de entradas, protección CSRF y equivalencia exacta del código desplegado quedan pendientes de evidencia.
 
@@ -357,20 +377,21 @@ Los comandos visibles emplean `Test-NetConnection` para probar conexión TCP des
 | Direccionamiento | Todos | E05, E10, E16, E29, E35 | Parcialmente verificado por capturas individuales. |
 | Cuatro nodos | Hyper-V | E01–E03, E08, E14, E33 | Verificado en creación/configuración. |
 | Balanceador Linux | NODO1 | E36–E37, E70–E72 | Verificado. |
-| HTTPS y CA propia | NODO1/cliente | E39–E42, E73, E76 | Verificado para cliente de prueba; `--ssl-no-revoke` omite comprobación de revocación. |
+| HTTPS, CA y revocación | NODO1/cliente | E39–E42, E73, E76, E89–E92 | Verificado en el cliente capturado; E92 confirma descarga de CRL y validación correcta del certificado. |
 | Redirección HTTP/HTTPS | NODO1 | E43 | Verificado: 301 hacia HTTPS. |
 | Balanceo ponderado | NODO1 | E38, E51, E69 | Configuración 3:1 y ambos backends observados; proporción empírica exacta no demostrada. |
 | `X-Backend-Server` | NODO1 | E51, E61, E76 | Verificado en respuestas observadas. |
-| Hardening | NODO1 | E70–E71 | Parcial: ajustes visibles; no hay auditoría exhaustiva de cabeceras/TLS. |
+| Ocultación de versión NGINX | NODO1 | E80 | Verificada en HTTP/HTTPS observado; permanece `Server: nginx` sin versión. |
 | Apache y PHP | NODO2 | E12–E13, E26 | Verificado funcionalmente; módulos no todos confirmados. |
 | IIS y PHP FastCGI | NODO3 | E30–E31 | Verificado. |
-| CRUD idéntico | NODO2/NODO3 | E27–E28, E32, E67–E68 | Parcial: operaciones visibles, igualdad de código y pruebas completas por backend pendientes. |
-| MariaDB centralizada | NODO4 | E17–E25 | Verificado. |
+| CRUD en ambos backends | NODO2/NODO3 | E27–E28, E32, E67–E68, E84–E86 | Verificadas alta, edición y eliminación también en NODO3, con comprobación en NODO4. |
+| MariaDB y privilegios mínimos | NODO4 | E17–E25, E88, E91 | Verificado con E91: solo permisos CRUD para los hosts `.20` y `.30`; E88 se conserva sin incluir por exponer un hash. |
 | Aislamiento de backends | NODO2/NODO3 | E46–E50, E77 | Parcial: host bloqueado y NODO1 permitido; pruebas desde otros clientes pendientes. |
 | Aislamiento de base de datos | NODO4 | E20–E21, E44, E57–E59, E78–E79 | Parcialmente verificado para orígenes probados y reglas mostradas. |
 | Tolerancia a fallos | NODO1/NODO2/NODO3 | E52–E56, E62–E66 | Verificada para caída/recuperación de NODO3 mientras NODO2 y DB continúan activos. |
 | Persistencia de datos | NODO4 | E23, E54, E64 | Verificada en consultas; E64 contiene un error de consulta previo corregido. |
-| Resolución de nombres | Cliente/NODO1 | E42, E75 | Verificada en el cliente Windows capturado; mecanismo extensivo pendiente. |
+| Resolución de nombres | Cliente/NODO1 | E42, E75, E81, E87 | `hosts` verificado en el cliente Windows y DNS configurado en NODO2; no se demuestra distribución general. |
+| Publicación y verificación de CRL | NODO1/cliente | E89–E92 | Verificadas la publicación HTTP y la comprobación del certificado/CRL desde el cliente mostrado. |
 | Documentación | Memoria | Este documento | Verificada como entrega redactada; revisión docente pendiente. |
 
 ## 16. Conclusiones
@@ -379,7 +400,7 @@ Se ha desplegado una infraestructura de cuatro nodos con funciones separadas: NG
 
 La separación entre aplicación y base de datos permite que ambos backends trabajen con un estado común y limita el puerto 3306 a las IP de aplicación en la configuración observada. El peso 3:1 favorece al backend Linux según la configuración; la evidencia demuestra participación de ambos, no una estadística sostenida exacta. La CA interna permite establecer confianza en clientes configurados para ella; no tiene confianza pública automática. La tolerancia probada cubre la pérdida de un backend, no la pérdida de NGINX o MariaDB.
 
-Para cerrar las lagunas documentales sería razonable aportar: reglas completas de firewall de NODO2/NODO4 junto con pruebas desde un cliente distinto del host; evidencia de resolución del dominio en los nodos; capturas de la consulta SQL después de editar y borrar; confirmación de configuración de recursos de todas las VMs; y una revisión del código para validar consultas preparadas y controles de entrada. Son recomendaciones de evidencia/documentación, no funcionalidades que se afirmen implantadas.
+Las evidencias E80–E92 cierran las comprobaciones de ocultación de versión, recursos, edición de Windows, CRUD en NODO3, privilegios CRUD y revocación/CRL descritas en esta memoria. Siguen fuera del alcance probado la resolución del dominio en todos los nodos, el bloqueo desde todos los posibles clientes, la caída de NODO1/NODO4, la compatibilidad completa entre versiones PHP y la auditoría del código (consultas preparadas, validación, escape y CSRF). Son límites de la evidencia disponible, no afirmaciones de fallos funcionales.
 
 ## 17. Anexos e inventario íntegro de capturas
 
@@ -389,7 +410,7 @@ Los comandos que se distinguen en las capturas incluyen `Get-VMSwitch`, `Get-VMH
 
 ### 17.2. Inventario de evidencias
 
-Se encontraron **79 imágenes**, E01–E79, sin huecos en la serie y sin archivos distintos a PNG en `capturas/`. Se insertan **55 capturas distintas** en el cuerpo principal; **24** quedan conservadas e inventariadas como complementarias, repetidas o diagnósticas. Algunas imágenes insertadas se referencian en más de un capítulo, por lo que hay 58 inserciones Markdown pero 55 archivos únicos. Ningún archivo original se modificó, renombró o movió.
+Se encontraron **92 imágenes PNG**, E01–E92, sin huecos ni nombres duplicados. E80–E92 se integran en los apartados pertinentes, excepto E88, que se conserva sin incrustar porque muestra un hash de autenticación; E91 es la evidencia saneada de sustitución. E01–E79 permanecen sin modificar. Todas las rutas enlazadas desde esta memoria deben apuntar a archivos presentes en `capturas/`.
 
 | Archivo | Nodo | Contenido / requisito | Capítulo | ¿Incluida? / clasificación |
 |---|---|---|---:|---|
@@ -413,7 +434,7 @@ Se encontraron **79 imágenes**, E01–E79, sin huecos en la serie y sin archivo
 | `E18_NODO4_MariaDB_Seguridad.png` | NODO4 | Endurecimiento/configuración local | 6 | Sí |
 | `E19_NODO4_MariaDB_Red.png` | NODO4 | Estado y escucha del servicio en red | 6 | Sí |
 | `E20_NODO4_Firewall.png` | NODO4 | UFW permite 3306 desde `.20` y `.30` | 6, 10 | Sí |
-| `E21_NODO4_DB_Usuarios_Permisos.png` | NODO4 | Grants de cuenta de aplicación por hosts | 6 | Sí |
+| `E21_NODO4_DB_Usuarios_Permisos.png` | NODO4 | Grants históricos; permisos amplios y hash visible | 6 | No; conservar original, no incrustar ni incluir en entrega |
 | `E22_NODO4_DB_Tabla_Alumnos.png` | NODO4 | Esquema de tabla `alumnos` | 6 | Sí |
 | `E23_NODO4_DB_Datos_Prueba.png` | NODO4 | Filas de prueba y consulta | 6, 11 | Sí |
 | `E24_NODO2_Conexion_NODO4.png` | NODO2→NODO4 | Prueba TCP 3306 exitosa | 6, 14 | No; complementaria a E25/E58 |
@@ -472,14 +493,44 @@ Se encontraron **79 imágenes**, E01–E79, sin huecos en la serie y sin archivo
 | `E77_Prueba_Aislamiento_Backends.png` | Host→NODO2/NODO3 | TCP 80 falla en ambos; ICMP responde | 10, 14 | Sí |
 | `E78_Prueba_Aislamiento_Base_Datos.png` | Host→NODO4 | TCP 3306 falla; ping responde | 10, 14 | Sí |
 | `E79_NODO2_NODO3_Acceso_Autorizado_MariaDB.png` | NODO2/NODO3→NODO4 | Dos pruebas de acceso permitido | 6, 14 | No; repetida/complementaria a E58–E59 |
+| `E80_NODO1_Ocultacion_Version_NGINX.png` | Cliente/NODO1 | Respuestas HTTP/HTTPS: versión oculta, `X-Backend-Server` conservada | 9, 15 | Sí |
+| `E81_Nombres_Dominio_Metodo_Resolucion.png` | Cliente Windows | Entrada `hosts` y resolución de `daw26ikf.test` a `.10` | 5 | Sí; no acredita distribución a otros equipos |
+| `E82_Recursos_Reales_Cuatro_VMs.png` | Hyper-V | CPU, memoria dinámica, máximos y discos de las cuatro VMs | 2, 4, 15 | Sí |
+| `E83_NODO3_Edicion_Windows_Server_Core.png` | NODO3 | Windows Server 2022 Standard Server Core y versión/build | 4.3, 15 | Sí |
+| `E84_NODO3_CRUD_Alta.png` | NODO3/NODO4 | Alta atendida por NODO3 y registro consultado en NODO4 | 8, 11 | Sí |
+| `E85_NODO3_CRUD_Edicion.png` | NODO3/NODO4 | Edición atendida por NODO3 y valor actualizado en NODO4 | 8, 11 | Sí |
+| `E86_NODO3_CRUD_Eliminacion.png` | NODO3/NODO4 | Eliminación atendida por NODO3 y ausencia consultada en NODO4 | 8, 11 | Sí |
+| `E87_NODO2_Netplan_DNS.png` | NODO2 | Netplan activo, dirección, ruta y resolutores configurados | 5 | Sí |
+| `E88_NODO4_Minimos_Privilegios_Sin_Hash.png` | NODO4 | Permisos CRUD para `.20`/`.30`; también deja visible un hash | 6, 15 | No; conservar original, no incluir en entrega; sustituida por E91 |
+| `E89_HTTPS_Revocacion_CRL.png` | Cliente/NODO1 | CDP del certificado y respuesta HTTPS 200 | 9, 14 | Sí; por sí sola no acredita validación de revocación |
+| `E90_NODO1_CRL_Publicacion_HTTP.png` | NODO1/cliente | CRL con fechas de validez y respuesta HTTP 200 | 9, 14 | Sí; demuestra publicación y descarga HTTP |
+| `E91_NODO4_Minimos_Privilegios_Sin_Hash.png` | NODO4 | Ocho grants: CRUD solo para cuentas de `.20` y `.30`, sin hashes | 6, 15 | Sí; evidencia saneada |
+| `E92_NODO1_Verificacion_Revocacion_CRL.png` | Cliente/NODO1 | `certutil -urlfetch -verify` descarga CRL y termina correctamente | 9, 14, 15 | Sí; valida certificado/CRL desde el cliente capturado |
 
-### 17.3. Contradicciones y limitaciones detectadas
+### 17.3. Revisión final de evidencias E80–E92
 
-1. `memoria.md` describía NODO1, NODO4, CRUD, MariaDB y pruebas finales como pendientes, pero E17–E79 muestran que esas fases se realizaron después. Se conserva el documento antiguo y esta memoria lo actualiza sin borrarlo.
-2. E64 contiene un error al consultar `daw26ikf.alumno` (singular); la consulta posterior usa `alumnos` y muestra resultados. No es evidencia de pérdida de datos.
-3. Las versiones de PHP son distintas: 8.1.2 en NODO2 y 8.2.12 en NODO3. No se muestra una prueba de compatibilidad completa.
-4. El nombre interno resuelve a `.10` desde el cliente de E75, pero no queda demostrado si se configuró vía `hosts` o DNS ni que todos los nodos/clientes tengan la misma resolución.
-5. Se usan pruebas negativas desde el host Windows y NODO1; no debe afirmarse un bloqueo universal desde cualquier origen sin ampliar las pruebas.
-6. La confianza de CA se probó en cliente preparado. `--ssl-no-revoke` desactiva la comprobación de revocación de esa solicitud.
-7. El conjunto prueba caída de NODO3, pero no de NODO1 o NODO4; existe un punto único de fallo en balanceador y base de datos.
+| Evidencia | Estado | Resultado comprobado |
+|---|---|---|
+| E80 | Correcta | NGINX no revela su versión en las respuestas capturadas; conserva `X-Backend-Server`. |
+| E81 | Correcta | Resolución mediante `hosts` a `.10` en el cliente Windows. |
+| E82 | Correcta | Recursos configurados de las cuatro VMs visibles. |
+| E83 | Correcta | Windows Server 2022 Standard Server Core confirmado. |
+| E84 | Correcta | Alta en NODO3 y registro confirmado en NODO4. |
+| E85 | Correcta | Edición en NODO3 y actualización confirmada en NODO4. |
+| E86 | Correcta | Eliminación en NODO3 y ausencia confirmada en NODO4. |
+| E87 | Correcta | Netplan, ruta y DNS de NODO2 visibles. |
+| E88 | Necesita cambios | Permisos CRUD correctos, pero expone un hash; no incrustar ni entregar esta versión. |
+| E89 | Correcta, con alcance limitado | Muestra CDP y HTTPS; la comprobación efectiva se completa con E92. |
+| E90 | Correcta | CRL publicada y accesible por HTTP con fechas de validez. |
+| E91 | Correcta | Ocho grants limitados a `DELETE`, `INSERT`, `SELECT`, `UPDATE` para `.20` y `.30`; no se muestran hashes. |
+| E92 | Correcta | `certutil -urlfetch -verify` descarga la CRL base y declara correcta la comprobación de revocación del certificado final. |
+
+### 17.4. Contradicciones y limitaciones detectadas
+
+1. E64 contiene un error al consultar `daw26ikf.alumno` (singular); la consulta posterior usa `alumnos` y muestra resultados. No es evidencia de pérdida de datos.
+2. Las versiones de PHP son distintas: 8.1.2 en NODO2 y 8.2.12 en NODO3. No se muestra una prueba de compatibilidad completa.
+3. E81 confirma resolución mediante `hosts` en el cliente Windows capturado; no demuestra que todos los nodos/clientes tengan la misma resolución.
+4. Se usan pruebas negativas desde el host Windows y NODO1; no debe afirmarse un bloqueo universal desde cualquier origen sin ampliar las pruebas.
+5. E76 omite revocación mediante `--ssl-no-revoke`; E92 aporta una comprobación posterior correcta desde el cliente capturado.
+6. El conjunto prueba caída de NODO3, pero no de NODO1 o NODO4; existe un punto único de fallo en balanceador y base de datos.
 
