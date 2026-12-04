@@ -41,7 +41,7 @@
   - [17. Anexos e inventario íntegro de capturas](#17-anexos-e-inventario-íntegro-de-capturas)
     - [17.1. Notas de reproducción de comandos](#171-notas-de-reproducción-de-comandos)
     - [17.2. Inventario de evidencias](#172-inventario-de-evidencias)
-    - [17.3. Revisión final de evidencias E80–E92](#173-revisión-final-de-evidencias-e80e92)
+    - [17.3. Revisión final de evidencias E80–E98](#173-revisión-final-de-evidencias-e80e98)
     - [17.4. Contradicciones y limitaciones detectadas](#174-contradicciones-y-limitaciones-detectadas)
 
 ## 1. Introducción y objetivos
@@ -52,16 +52,16 @@ La separación permite aplicar reglas de acceso por función, probar balanceo en
 
 | Requisito | Estado auditado | Evidencia principal |
 |---|---|---|
-| Cuatro nodos y red Hyper-V | Verificado en lo visible | E01–E03, E06, E08, E14, E33 |
-| Direccionamiento previsto | Parcialmente verificado; hay capturas por nodo, no una comprobación simultánea de los cuatro | E05, E10, E16, E29, E35 |
-| Servicios MariaDB, Apache/PHP, IIS/PHP, NGINX | Verificado funcionalmente en capturas | E17–E31, E36–E37 |
-| CRUD y base compartida | Parcialmente verificado; lectura, alta, edición, borrado y persistencia aparecen en evidencias, con trazabilidad desigual por operación | E23, E27–E28, E32, E53–E54, E63–E68 |
-| HTTPS, CA y redirección | Verificado con alcance indicado en §9 | E39–E43, E73, E76 |
-| Balanceo 3:1 y cabecera | Verificado como configuración y observado en peticiones repetidas | E38, E51, E61, E69–E70 |
-| Aislamiento HTTP de backends | Parcialmente verificado; pruebas fallidas desde el host y regla Windows visible, alcance de clientes no universal | E46, E48–E49, E77 |
-| Restricción MariaDB a los dos backends | Parcialmente verificado; conexiones positivas desde ambos y negativas desde host/NODO1 | E20–E21, E44, E57–E59, E78–E79 |
-| Recuperación de backend | Verificado para la caída y reincorporación de NODO3, dentro de la prueba observada | E52–E56, E62–E66 |
-| Resolución del nombre interno | Verificado desde Windows para `daw26ikf.test` hacia `.10`; mecanismo y distribución a todos los clientes pendientes de evidencia | E42, E75 |
+| Cuatro nodos y red Hyper-V | VERIFICADO en las capturas disponibles | E01–E03, E06, E08, E14, E33 |
+| Direccionamiento previsto | PARCIALMENTE VERIFICADO; hay capturas por nodo, no una comprobación simultánea de los cuatro | E05, E10, E16, E29, E35 |
+| Servicios MariaDB, Apache/PHP, IIS/PHP, NGINX | VERIFICADO funcionalmente en las capturas indicadas | E17–E31, E36–E37 |
+| CRUD y base compartida | VERIFICADO: operaciones CRUD y persistencia aparecen en NODO2/NODO3; edición adicional durante caída de NODO2 | E23, E27–E28, E32, E53–E54, E63–E68, E84–E86, E95–E96 |
+| HTTPS, CA y redirección | VERIFICADO con el alcance indicado en §9 | E39–E43, E73, E76 |
+| Balanceo 3:1 y cabecera | VERIFICADO en la muestra: configuración 3:1 y nueve respuestas a NODO2 frente a tres a NODO3; alcance limitado a 12 peticiones | E38, E51, E61, E69–E70, E98 |
+| Aislamiento HTTP de backends | PARCIALMENTE VERIFICADO: TCP 80 falla desde los orígenes probados; sin generalización a otros clientes | E46, E48–E49, E77, E93 |
+| Restricción MariaDB a los dos backends | PARCIALMENTE VERIFICADO para reglas y orígenes probados; E93 comprueba puerto 80, no 3306 | E20–E21, E44, E57–E59, E78–E79 |
+| Recuperación de backend | VERIFICADO para caídas individuales de NODO2 y NODO3; no se prueba caída múltiple | E52–E56, E62–E66, E94–E97 |
+| Resolución del nombre interno | PARCIALMENTE VERIFICADO: `daw26ikf.test` resuelve hacia `.10` desde el cliente Windows capturado; distribución a todos los clientes pendiente | E42, E75 |
 
 ## 2. Planificación y diseño de la infraestructura
 
@@ -102,7 +102,8 @@ flowchart TB
     C[Cliente Windows / host] -->|Permitido: 80 y 443| LB[NODO1 · 10.28.3.10]
     C -.->|Bloqueado en pruebas: HTTP directo| A[NODO2 · 10.28.3.20]
     C -.->|Bloqueado en pruebas: HTTP directo| B[NODO3 · 10.28.3.30]
-    C -.->|Bloqueado en prueba: TCP 3306| DB[NODO4 · 10.28.3.40]
+    C -.->|Bloqueado en prueba: TCP 80 (E93)| DB[NODO4 · 10.28.3.40]
+    C -.->|Bloqueado en prueba: TCP 3306 (E78)| DB
     LB -->|Permitido TCP 80| A
     LB -->|Permitido TCP 80| B
     LB -.->|Bloqueado TCP 3306| DB
@@ -124,8 +125,9 @@ Las flechas discontinuas representan bloqueos observados en pruebas concretas, n
 | NODO1 `.10` | NODO3 `.30` | 80/TCP | Proxy inverso | Conexión permitida E45, E50 |
 | NODO2 `.20` | NODO4 `.40` | 3306/TCP | MariaDB | Permitido E24–E25, E58, E79 |
 | NODO3 `.30` | NODO4 `.40` | 3306/TCP | MariaDB | Permitido E59, E79 |
-| Host `.1` | NODO2/NODO3 | 80/TCP | Acceso directo de cliente | Fallido E46, E49, E77 |
-| Host `.1` / NODO1 `.10` | NODO4 `.40` | 3306/TCP | Acceso directo a DB | Fallido E44, E57–E58, E78 |
+| Host/cliente de prueba | NODO2/NODO3 | 80/TCP | Acceso directo HTTP | Fallido en los orígenes probados: E46, E49, E77, E93 |
+| Host `.1` / NODO1 `.10` | NODO4 `.40` | 3306/TCP | Acceso directo a DB | Fallido desde los orígenes probados: E44, E57 y E78; E58 acredita acceso permitido desde NODO2 |
+| Cliente de E93 | NODO4 `.40` | 80/TCP | Acceso directo HTTP | Fallido en E93; no acredita el estado de otros puertos |
 
 ## 3. Preparación del host y configuración de Hyper-V
 
@@ -201,13 +203,13 @@ La red usa máscara `255.255.255.0` (`/24`), con `.1` para el host/gateway y `.1
 
 ### 6.1–6.3. Instalación, endurecimiento y escucha
 
-E17 recoge la instalación de MariaDB; E18 muestra comprobaciones de seguridad inicial (incluida la configuración local de MariaDB), y E19 presenta estado/escucha del servicio en red. La captura de E19 indica escucha en el puerto 3306 en la interfaz de red, necesaria para conexiones remotas. La evidencia disponible no permite afirmar de manera independiente que se hayan ejecutado todas las acciones de `mariadb-secure-installation` enumeradas en la petición (eliminar anónimos, desactivar root remoto, quitar base de prueba y recargar privilegios); se consideran parcialmente acreditadas por configuración y ausencia de acceso remoto de root demostrable.
+E17 recoge la instalación de MariaDB; E18 muestra comprobaciones de seguridad inicial (incluida la configuración local de MariaDB), y E19 presenta estado/escucha del servicio en red. La captura de E19 indica escucha en el puerto 3306 en la interfaz de red, necesaria para conexiones remotas. La evidencia disponible no permite afirmar de manera independiente que se hayan ejecutado todas las acciones de `mariadb-secure-installation` (eliminar usuarios anónimos, desactivar el acceso remoto de root, quitar la base de prueba y recargar privilegios). Estas medidas quedan parcialmente acreditadas por la configuración visible; no se aporta una comprobación completa de cada acción.
 
 ### 6.4–6.6. Firewall, esquema y persistencia
 
 E20 muestra reglas UFW para el puerto 3306 desde `10.28.3.20` y `10.28.3.30`, con política entrante restrictiva. E21 es evidencia histórica de grants, pero no se incrusta por su exposición de hash; E88 también muestra un hash. E91 es la captura saneada: consulta de `information_schema.SCHEMA_PRIVILEGES` muestra únicamente `DELETE`, `INSERT`, `SELECT` y `UPDATE` sobre `daw26ikf_db` para las cuentas de `.20` y `.30`, ocho filas en total, sin hashes. E22 contiene la estructura de `alumnos`; se observan `id`, `nombre`, `email` y `fecha_alta`. E23 muestra datos de prueba, entre ellos Ana García y Luis Martín, y consulta de filas. La base declarada es `daw26ikf_db`. E24–E25 prueban conexión desde NODO2 y consulta. E58, E59 y E79 son pruebas adicionales desde los backends; E78 demuestra fallo TCP 3306 desde el host.
 
-No se reproducen contraseñas ni hashes/credenciales. E91 confirma los privilegios mínimos de CRUD en ambos hosts mediante `information_schema`; la captura no revela hash de autenticación.
+No se reproducen contraseñas ni hashes/credenciales. E91 confirma los privilegios mínimos de CRUD en ambos hosts mediante `information_schema`; la captura no revela hash de autenticación. E96 aporta además una consulta sobre el registro ID 24 en NODO4 mientras NODO2 está apagado, confirmando la persistencia del cambio efectuado a través de NODO3.
 
 **Evidencias E17–E23. MariaDB, reglas de acceso y datos.**  
 ![Instalación de MariaDB](capturas/E17_NODO4_MariaDB_Instalacion.png)  
@@ -261,7 +263,7 @@ E36 muestra NGINX activo en `.10`. E37 registra validación de sintaxis con `ngi
 
 ### 9.3–9.4. Pesos y trazabilidad
 
-E38 y E69 muestran `NODO2` con `weight=3` y `NODO3` con `weight=1`. Es una proporción configurada 3:1: bajo suficientes peticiones y condiciones comparables se espera más tráfico en NODO2, no necesariamente una secuencia exacta de tres respuestas y luego una. E51, E61 y E70 contienen múltiples respuestas con `X-Backend-Server`, incluyendo `.20` y `.30`, y configuración/log de NGINX. Las capturas demuestran que la cabecera permite identificar el backend; no acreditan una medición estadística prolongada de la distribución.
+E38 y E69 muestran `NODO2` con `weight=3` y `NODO3` con `weight=1`. Es una proporción configurada 3:1: bajo suficientes peticiones y condiciones comparables se espera más tráfico en NODO2, no necesariamente una secuencia exacta de tres respuestas y luego una. E51, E61 y E70 contienen respuestas con `X-Backend-Server`, incluyendo `.20` y `.30`, y configuración/log de NGINX. E98 registra 12 peticiones consecutivas: nueve respuestas de `.20` y tres de `.30` (75 %/25 %), coincidentes con la ponderación configurada. La muestra acredita ese resultado en la prueba capturada, pero no una distribución estadística sostenida en otras ventanas de tráfico.
 
 ### 9.5–9.6. HTTP, HTTPS y CA
 
@@ -294,13 +296,13 @@ E70–E71 muestran configuración NGINX y validación/escucha de puertos; E72 mu
 
 ## 10. Seguridad y segmentación
 
-El diseño busca que NODO1 sea el punto de entrada web, que los backends solo reciban HTTP desde `.10` y que NODO4 admita TCP 3306 desde `.20` y `.30`. La evidencia combina reglas de configuración con pruebas de conexión. Una regla visible no equivale por sí sola a una prueba, y una conexión fallida solo demuestra el resultado desde el origen probado.
+El diseño sitúa NODO1 como punto de entrada web, limita el acceso HTTP a los backends desde `.10` según las reglas observadas y restringe MariaDB a las IP de aplicación en la configuración examinada. E93 documenta desde el cliente de prueba fallos de conexión TCP a NODO2:80, NODO3:80 y NODO4:80, además de una respuesta HTTPS 200 a través de NODO1 con `X-Backend-Server` que identifica ambos backends. Para el puerto MariaDB, E78 acredita un fallo TCP 3306 desde el host Windows (`10.28.3.1`), y E44/E57 desde NODO1; E93 no prueba el puerto 3306. Estos resultados no se extrapolan a otros orígenes, redes o puertos. Una regla visible no equivale por sí sola a una prueba y una conexión fallida solo acredita el origen y destino examinados.
 
 | Control | Evidencia | Interpretación |
 |---|---|---|
 | HTTP desde NODO1 a NODO2 | E45, E47 | Conexión TCP permitida. |
 | HTTP desde NODO1 a NODO3 | E45, E50, E65 | Conexión TCP permitida. |
-| HTTP directo host→NODO2/NODO3 | E46, E49, E77 | TCP 80 falla desde el host Windows probado. E77 también registra ping correcto: conectividad IP no implica puerto abierto. |
+| HTTP directo a NODO2/NODO3 desde host o cliente de prueba | E46, E49, E77, E93 | TCP 80 falla desde los orígenes mostrados; E93 también registra el fallo a NODO4:80. Alcance limitado a esos orígenes. |
 | Regla IIS/Windows limitada a `.10` | E48 | Configuración visible de firewall para HTTP. |
 | MariaDB desde NODO2/NODO3 | E24–E25, E58–E59, E79 | Conexión/consulta permitida desde backends. |
 | MariaDB desde NODO1 | E44, E57 | TCP 3306 falla desde el balanceador. |
@@ -319,7 +321,7 @@ E27 muestra el listado de alumnos y formulario, con `NODO2-LINUX` indicado como 
 
 ### 11.2. Actualizar
 
-E67 muestra una edición adicional. E85 identifica NODO3 como servidor y muestra el valor actualizado en la consulta de NODO4, acreditando la operación y persistencia de esa edición.
+E67 muestra una edición adicional. E85 identifica NODO3 como servidor y muestra el valor actualizado en la consulta de NODO4, acreditando la operación y persistencia de esa edición. E95 documenta otra edición, del alumno ID 24 a `Alta Disponibilidad - HA` con el email `disponible@example.com`, atendida por NODO3-WINDOWS mientras NODO2-LINUX está apagado; E96 confirma el mismo resultado mediante consulta SQL en NODO4.
 
 ### 11.3. Eliminar
 
@@ -337,15 +339,32 @@ No se pudo inspeccionar el código fuente del proyecto porque no hay archivos de
 
 ## 12. Pruebas de balanceo y trazabilidad
 
-E51 muestra peticiones repetidas y valores de `X-Backend-Server` correspondientes a `.20` y `.30`; E61 contiene comprobaciones adicionales y E76 una respuesta HTTPS individual con cabecera `.20`. E38/E69 prueban la configuración de peso 3:1. La cabecera permite relacionar respuesta con servidor, mientras que el comando repetido reduce el efecto de observar una sola petición. Las capturas evidencian participación de ambos nodos, pero no constituyen una muestra estadística suficiente para certificar una proporción empírica exacta 75/25. El algoritmo configurado pondera solicitudes; la distribución observada puede variar por número de solicitudes, persistencia/conexiones y estado de los upstreams.
+E51 muestra peticiones repetidas y valores de `X-Backend-Server` correspondientes a `.20` y `.30`; E61 y E76 aportan comprobaciones adicionales. E38/E69 acreditan la configuración de pesos 3:1. En E98, 12 peticiones consecutivas producen nueve respuestas de NODO2 (`10.28.3.20:80`) y tres de NODO3 (`10.28.3.30:80`), un reparto observado de 75 %/25 % coincidente con los pesos. Este resultado corresponde a la muestra capturada y no constituye una garantía de la misma proporción en toda ventana de tráfico; el algoritmo pondera solicitudes y la distribución puede variar según la cantidad de peticiones, las conexiones y el estado de los upstreams.
+
+**Evidencia E98. Distribución observada tras la recuperación de NODO2.**
+![Doce respuestas con distribución observada 9:3](capturas/E98_Balanceo_Recuperacion_Distribucion_3a1.png)
 
 ## 13. Alta disponibilidad y tolerancia a fallos
 
-La secuencia documentada en E52, E53/E63 y E54–E56/E62/E65–E66 contempla NODO3 apagado, aplicación atendida por el backend restante, persistencia revisada en NODO4 y recuperación de NODO3. E52/E62 muestran la interfaz cuando el backend Windows no está disponible y el servicio continúa mediante NODO2. E53/E63 enseñan la operación CRUD durante la caída; E54/E64 registran verificación de datos en MariaDB. E55/E65 indican recuperación/conectividad con NODO3 y E56/E66 muestran que vuelve a participar en el balanceo.
+Las pruebas cubren dos escenarios separados de indisponibilidad de backend. En las pruebas anteriores, E52–E66 documentan la caída y recuperación de NODO3 con NODO2 y NODO4 operativos. Para la prueba nueva, el estado inicial de la topología contempla NODO1, NODO2, NODO3 y NODO4 operativos; E94 registra el estado posterior al apagado de NODO2-LINUX, la continuidad a través de NODO1 y la atención por NODO3-WINDOWS. E95 documenta la edición CRUD durante la incidencia, E96 la persistencia en NODO4, E97 la recuperación de NODO2 y E98 su participación posterior en el balanceador.
 
-La prueba acredita continuidad frente a la caída de un backend en el escenario capturado. No acredita alta disponibilidad del balanceador ni de MariaDB: ambos siguen siendo componentes únicos. La persistencia se logra en la DB centralizada que permanece activa durante la prueba. E64 tiene una consulta errónea a nombre de tabla antes de la consulta correcta; se conserva como evidencia diagnóstica y la consulta correcta sí muestra el dato.
+En E94, la consola de Hyper-V muestra NODO2-LINUX desconectado y una petición HTTPS a `/crud/` responde HTTP 200 con `X-Backend-Server: 10.28.3.30:80`. E95 acredita una edición CRUD durante esa caída: el alumno ID 24 queda con nombre `Alta Disponibilidad - HA` y email `disponible@example.com`, con NODO3-WINDOWS identificado como servidor. E96 muestra en NODO4-DATABASE una consulta SQL que confirma esos valores mientras NODO2 continúa apagado. Así se acreditan por separado la continuidad de servicio y la persistencia en la base de datos activa.
 
-**Evidencias de caída, continuidad y recuperación.**  
+E97 muestra que, tras iniciar NODO2, el acceso HTTPS vuelve a responder HTTP 200 y `X-Backend-Server` identifica `10.28.3.20:80`, acreditando la recuperación y la disponibilidad del backend. E98 comprueba el reparto posterior mediante 12 peticiones: nueve respuestas de NODO2 y tres de NODO3 (75 %/25 %), coincidentes en esa muestra con los pesos 3:1 configurados.
+
+Estas pruebas acreditan la caída individual de cada backend en momentos separados. No se ha probado la caída simultánea de varios nodos, ni la tolerancia a fallos de NODO1-LB o NODO4-DATABASE; ambos permanecen como componentes únicos. En las pruebas de caída de backend, NODO1 y NODO4 permanecen operativos.
+
+**Evidencias de alta disponibilidad de NODO2.**
+
+![NODO2 apagado y HTTPS atendido por NODO3](capturas/E94_Alta_Disponibilidad_Caida_NODO2.png)
+
+![Edición CRUD con NODO2 apagado](capturas/E95_Alta_Disponibilidad_CRUD_NODO3.png)
+
+![Persistencia SQL en NODO4 con NODO2 apagado](capturas/E96_Alta_Disponibilidad_Persistencia_MariaDB.png)
+
+![NODO2 recuperado y respuesta HTTPS 200](capturas/E97_Alta_Disponibilidad_Recuperacion_NODO2.png)
+
+**Evidencias previas de caída y recuperación de NODO3.**
 ![Tolerancia de fallos con NODO3 apagado](capturas/E52_NODO1_Tolerancia_Fallos_NODO3.png)  
 ![CRUD durante caída de NODO3](capturas/E53_CRUD_Operacion_Con_NODO3_Apagado.png)  
 ![Persistencia en NODO4](capturas/E54_NODO4_Persistencia_Datos_Alta_Disponibilidad.png)  
@@ -358,14 +377,20 @@ La prueba acredita continuidad frente a la caída de un backend en el escenario 
 
 | Origen | Destino/servicio | Resultado capturado | Evidencia y límite |
 |---|---|---|---|
-| Host Windows | NODO2:80 | Bloqueado (TCP falla; ping puede responder) | E46, E77 |
-| Host Windows | NODO3:80 | Bloqueado | E49, E77; E48 muestra regla de firewall |
-| Host Windows | NODO4:3306 | Bloqueado | E78; ping responde pero `TcpTestSucceeded: False` |
+| Host/cliente de prueba | NODO2:80 | Fallo TCP observado | E46, E77, E93; la fuente indicada varía según la fila de E93 |
+| Host/cliente de prueba | NODO3:80 | Fallo TCP observado | E49, E77, E93; E48 muestra regla de firewall |
+| Host Windows (10.28.3.1) | NODO4:80 | Fallo TCP observado | E93; esta captura no prueba el puerto 3306 |
+| Host Windows (10.28.3.1) | NODO4:3306 | Fallo TCP observado | E78; ping responde pero `TcpTestSucceeded: False` |
 | NODO1 | NODO2:80 | Permitido | E45, E47 (`nc`) |
 | NODO1 | NODO3:80 | Permitido | E45, E50, E65 (`nc`) |
 | NODO2 | NODO4:3306 | Permitido | E24–E25, E58, E79 (`nc`/cliente MariaDB) |
 | NODO3 | NODO4:3306 | Permitido | E59, E79 (`Test-NetConnection`/conexión) |
 | NODO1 | NODO4:3306 | Bloqueado | E44, E57 (`nc` con timeout) |
+
+E93 añade una comprobación desde el cliente mostrado: fallan las conexiones TCP directas a los puertos HTTP de NODO2 y NODO3 y al puerto 80 de NODO4; la captura presenta las direcciones de origen utilizadas, que no son idénticas en todas las filas. El acceso HTTPS mediante NODO1 devuelve HTTP 200 y `X-Backend-Server` incluye ambos backends. Esta evidencia no comprueba el puerto 3306. E78 es una prueba separada de TCP 3306 desde el host Windows (`10.28.3.1`), y E44/E57 registran fallos desde NODO1, por lo que la conclusión sobre MariaDB se limita a esos orígenes.
+
+**Evidencia E93. Acceso directo HTTP y acceso HTTPS mediante NODO1.**
+![Fallos TCP directos en puertos 80 y HTTPS 200 con cabecera de ambos backends](capturas/E93_Prueba_Seguridad_Acceso_Directo.png)
 
 Los comandos visibles emplean `Test-NetConnection` para probar conexión TCP desde Windows, `nc -zv` para conexión TCP desde Linux y `curl` para peticiones HTTP(S). `PingSucceeded: True` junto con `TcpTestSucceeded: False` en E49/E78 ilustra que ICMP responde aunque el servicio TCP esté filtrado. La prueba de NODO3 a DB en E59 es positiva; no debe confundirse con E78, cuyo origen es Windows cliente.
 
@@ -373,34 +398,34 @@ Los comandos visibles emplean `Test-NetConnection` para probar conexión TCP des
 
 | Requisito | Nodo | Evidencia | Resultado |
 |---|---|---|---|
-| Personalización/identidad | VMs | E04, E34, E74 | Parcial: usuario admin y nombres visibles; identidad de todos no aparece en una captura única. |
-| Direccionamiento | Todos | E05, E10, E16, E29, E35 | Parcialmente verificado por capturas individuales. |
-| Cuatro nodos | Hyper-V | E01–E03, E08, E14, E33 | Verificado en creación/configuración. |
-| Balanceador Linux | NODO1 | E36–E37, E70–E72 | Verificado. |
-| HTTPS, CA y revocación | NODO1/cliente | E39–E42, E73, E76, E89–E92 | Verificado en el cliente capturado; E92 confirma descarga de CRL y validación correcta del certificado. |
-| Redirección HTTP/HTTPS | NODO1 | E43 | Verificado: 301 hacia HTTPS. |
-| Balanceo ponderado | NODO1 | E38, E51, E69 | Configuración 3:1 y ambos backends observados; proporción empírica exacta no demostrada. |
-| `X-Backend-Server` | NODO1 | E51, E61, E76 | Verificado en respuestas observadas. |
-| Ocultación de versión NGINX | NODO1 | E80 | Verificada en HTTP/HTTPS observado; permanece `Server: nginx` sin versión. |
-| Apache y PHP | NODO2 | E12–E13, E26 | Verificado funcionalmente; módulos no todos confirmados. |
-| IIS y PHP FastCGI | NODO3 | E30–E31 | Verificado. |
-| CRUD en ambos backends | NODO2/NODO3 | E27–E28, E32, E67–E68, E84–E86 | Verificadas alta, edición y eliminación también en NODO3, con comprobación en NODO4. |
-| MariaDB y privilegios mínimos | NODO4 | E17–E25, E88, E91 | Verificado con E91: solo permisos CRUD para los hosts `.20` y `.30`; E88 se conserva sin incluir por exponer un hash. |
-| Aislamiento de backends | NODO2/NODO3 | E46–E50, E77 | Parcial: host bloqueado y NODO1 permitido; pruebas desde otros clientes pendientes. |
-| Aislamiento de base de datos | NODO4 | E20–E21, E44, E57–E59, E78–E79 | Parcialmente verificado para orígenes probados y reglas mostradas. |
-| Tolerancia a fallos | NODO1/NODO2/NODO3 | E52–E56, E62–E66 | Verificada para caída/recuperación de NODO3 mientras NODO2 y DB continúan activos. |
-| Persistencia de datos | NODO4 | E23, E54, E64 | Verificada en consultas; E64 contiene un error de consulta previo corregido. |
-| Resolución de nombres | Cliente/NODO1 | E42, E75, E81, E87 | `hosts` verificado en el cliente Windows y DNS configurado en NODO2; no se demuestra distribución general. |
-| Publicación y verificación de CRL | NODO1/cliente | E89–E92 | Verificadas la publicación HTTP y la comprobación del certificado/CRL desde el cliente mostrado. |
-| Documentación | Memoria | Este documento | Verificada como entrega redactada; revisión docente pendiente. |
+| Personalización/identidad | VMs | E04, E34, E74 | PARCIALMENTE VERIFICADO: usuario admin y nombres visibles; identidad de todos no aparece en una captura única. |
+| Direccionamiento | Todos | E05, E10, E16, E29, E35 | PARCIALMENTE VERIFICADO mediante capturas individuales. |
+| Cuatro nodos | Hyper-V | E01–E03, E08, E14, E33 | VERIFICADO en las capturas de creación/configuración. |
+| Balanceador Linux | NODO1 | E36–E37, E70–E72 | VERIFICADO. |
+| HTTPS, CA y revocación | NODO1/cliente | E39–E42, E73, E76, E89–E92 | VERIFICADO en el cliente capturado; E92 confirma descarga de CRL y validación correcta del certificado. |
+| Redirección HTTP/HTTPS | NODO1 | E43 | VERIFICADO: 301 hacia HTTPS. |
+| Balanceo ponderado | NODO1 | E38, E51, E69, E98 | VERIFICADO en la muestra: configuración 3:1 y reparto 9:3 (75 %/25 %) en 12 peticiones; el resultado no garantiza la misma proporción en toda ventana de tráfico. |
+| `X-Backend-Server` | NODO1 | E51, E61, E76, E93 | VERIFICADO en las respuestas observadas. |
+| Ocultación de versión NGINX | NODO1 | E80 | VERIFICADO en HTTP/HTTPS observado; permanece `Server: nginx` sin versión. |
+| Apache y PHP | NODO2 | E12–E13, E26 | VERIFICADO funcionalmente; módulos no todos confirmados. |
+| IIS y PHP FastCGI | NODO3 | E30–E31 | VERIFICADO. |
+| CRUD en ambos backends | NODO2/NODO3 | E27–E28, E32, E67–E68, E84–E86, E95–E96 | VERIFICADO: alta, edición y eliminación en ambos backends, con comprobaciones en NODO4; E95–E96 añaden edición/persistencia durante la caída de NODO2. |
+| MariaDB y privilegios mínimos | NODO4 | E17–E25, E88, E91 | VERIFICADO para los permisos CRUD visibles de `.20` y `.30` en E91; E88 se conserva sin incluir por exponer un hash. |
+| Aislamiento HTTP de backends | NODO2/NODO3 | E46–E50, E77, E93 | PARCIALMENTE VERIFICADO: TCP 80 directo falla desde los clientes probados y el acceso HTTPS por NODO1 funciona; no se generaliza a otros orígenes. |
+| Restricción de acceso a MariaDB | NODO4 | E20–E21, E44, E57–E59, E78–E79 | PARCIALMENTE VERIFICADO: reglas y pruebas positivas/negativas para los orígenes indicados; E93 no comprueba TCP 3306. |
+| Alta disponibilidad de backends | NODO2/NODO3/NODO4 | E52–E56, E62–E66, E94–E97 | VERIFICADO para la caída y recuperación individual de NODO2 y NODO3; no se prueba caída múltiple y NODO1/NODO4 permanecen activos. |
+| Persistencia de datos | NODO4 | E23, E54, E64, E96 | VERIFICADO mediante consultas SQL; E64 contiene un error previo de nombre de tabla, seguido por una consulta correcta. |
+| Resolución de nombres | Cliente/NODO1 | E42, E75, E81, E87 | PARCIALMENTE VERIFICADO: `hosts` resuelve en el cliente Windows y DNS está configurado en NODO2; no se demuestra distribución general. |
+| Publicación y verificación de CRL | NODO1/cliente | E89–E92 | VERIFICADO para la publicación HTTP y la comprobación del certificado/CRL desde el cliente mostrado. |
+| Documentación técnica | Memoria | Índice, secciones y evidencias | PARCIALMENTE VERIFICADO: estructura y referencias internas auditadas; la valoración académica externa no forma parte de estas evidencias. |
 
 ## 16. Conclusiones
 
-Se ha desplegado una infraestructura de cuatro nodos con funciones separadas: NGINX como entrada y balanceador, Apache/PHP e IIS/PHP como backends, y MariaDB como persistencia central. Las capturas evidencian operaciones web, acceso compartido a datos, HTTPS con CA interna, redirección HTTP→HTTPS, trazabilidad por cabecera y continuidad durante la indisponibilidad de NODO3.
+Se ha desplegado una infraestructura de cuatro nodos con funciones separadas: NGINX como entrada y balanceador, Apache/PHP e IIS/PHP como backends, y MariaDB como persistencia central. Las capturas evidencian operaciones web, acceso compartido a datos, HTTPS con CA interna, redirección HTTP→HTTPS, trazabilidad por cabecera y continuidad durante la indisponibilidad individual de NODO2 y NODO3.
 
-La separación entre aplicación y base de datos permite que ambos backends trabajen con un estado común y limita el puerto 3306 a las IP de aplicación en la configuración observada. El peso 3:1 favorece al backend Linux según la configuración; la evidencia demuestra participación de ambos, no una estadística sostenida exacta. La CA interna permite establecer confianza en clientes configurados para ella; no tiene confianza pública automática. La tolerancia probada cubre la pérdida de un backend, no la pérdida de NGINX o MariaDB.
+La separación entre aplicación y base de datos permite que ambos backends trabajen con un estado común y limita el puerto 3306 a las IP de aplicación en la configuración observada. El peso 3:1 favorece al backend Linux según la configuración; E98 registra una muestra de 12 peticiones con reparto 9:3, coincidente con el 75 %/25 % configurado. La CA interna permite establecer confianza en clientes configurados para ella; no tiene confianza pública automática. La tolerancia probada cubre la pérdida individual de un backend, no la pérdida de NGINX o MariaDB.
 
-Las evidencias E80–E92 cierran las comprobaciones de ocultación de versión, recursos, edición de Windows, CRUD en NODO3, privilegios CRUD y revocación/CRL descritas en esta memoria. Siguen fuera del alcance probado la resolución del dominio en todos los nodos, el bloqueo desde todos los posibles clientes, la caída de NODO1/NODO4, la compatibilidad completa entre versiones PHP y la auditoría del código (consultas preparadas, validación, escape y CSRF). Son límites de la evidencia disponible, no afirmaciones de fallos funcionales.
+Las evidencias E80–E98 documentan las comprobaciones de ocultación de versión, recursos, edición de Windows, CRUD en NODO3, privilegios CRUD, revocación/CRL, seguridad de acceso directo, continuidad durante la caída de NODO2 y distribución observada tras su recuperación. Siguen fuera del alcance probado la resolución del dominio en todos los nodos, el bloqueo desde todos los posibles clientes, la caída simultánea de nodos, la tolerancia a fallos de NODO1/NODO4, la compatibilidad completa entre versiones PHP y la auditoría del código (consultas preparadas, validación, escape y CSRF). Son límites de la evidencia disponible, no afirmaciones de fallos funcionales.
 
 ## 17. Anexos e inventario íntegro de capturas
 
@@ -410,7 +435,7 @@ Los comandos que se distinguen en las capturas incluyen `Get-VMSwitch`, `Get-VMH
 
 ### 17.2. Inventario de evidencias
 
-Se encontraron **92 imágenes PNG**, E01–E92, sin huecos ni nombres duplicados. E80–E92 se integran en los apartados pertinentes, excepto E88, que se conserva sin incrustar porque muestra un hash de autenticación; E91 es la evidencia saneada de sustitución. E01–E79 permanecen sin modificar. Todas las rutas enlazadas desde esta memoria deben apuntar a archivos presentes en `capturas/`.
+Se encontraron **98 imágenes PNG**, E01–E98, sin huecos ni nombres de evidencia duplicados. E80–E98 se integran en los apartados pertinentes, excepto E88, que se conserva sin incrustar porque muestra un hash de autenticación; E91 es la evidencia saneada de sustitución. E01–E92 permanecen sin modificar. Las seis capturas nuevas tienen extensión `.png`, incluidas E93 y E96. Todas las rutas de imágenes enlazadas desde esta memoria se comprobaron contra los archivos presentes en `capturas/`.
 
 | Archivo | Nodo | Contenido / requisito | Capítulo | ¿Incluida? / clasificación |
 |---|---|---|---:|---|
@@ -506,8 +531,14 @@ Se encontraron **92 imágenes PNG**, E01–E92, sin huecos ni nombres duplicados
 | `E90_NODO1_CRL_Publicacion_HTTP.png` | NODO1/cliente | CRL con fechas de validez y respuesta HTTP 200 | 9, 14 | Sí; demuestra publicación y descarga HTTP |
 | `E91_NODO4_Minimos_Privilegios_Sin_Hash.png` | NODO4 | Ocho grants: CRUD solo para cuentas de `.20` y `.30`, sin hashes | 6, 15 | Sí; evidencia saneada |
 | `E92_NODO1_Verificacion_Revocacion_CRL.png` | Cliente/NODO1 | `certutil -urlfetch -verify` descarga CRL y termina correctamente | 9, 14, 15 | Sí; valida certificado/CRL desde el cliente capturado |
+| `E93_Prueba_Seguridad_Acceso_Directo.png` | Cliente/NODO1–NODO4 | Fallos TCP directos a puerto 80 de NODO2, NODO3 y NODO4; HTTPS 200 por NODO1 con cabecera de ambos backends | 10, 14 | Sí; no prueba TCP 3306 |
+| `E94_Alta_Disponibilidad_Caida_NODO2.png` | NODO1/NODO2/NODO3 | NODO2 desconectado; HTTPS 200 atendido por NODO3 | 13 | Sí |
+| `E95_Alta_Disponibilidad_CRUD_NODO3.png` | NODO3/NODO4 | Edición CRUD del ID 24 mientras NODO2 está apagado; valor y email visibles | 11, 13 | Sí |
+| `E96_Alta_Disponibilidad_Persistencia_MariaDB.png` | NODO4 | Consulta SQL confirma los valores del ID 24 durante la caída de NODO2 | 6, 13 | Sí |
+| `E97_Alta_Disponibilidad_Recuperacion_NODO2.png` | NODO1/NODO2 | HTTPS 200 y cabecera identifica NODO2 tras su recuperación | 13 | Sí |
+| `E98_Balanceo_Recuperacion_Distribucion_3a1.png` | NODO1 | Muestra de 12 peticiones: nueve respuestas de NODO2 y tres de NODO3 (75 %/25 %) | 12, 13 | Sí; resultado limitado a la muestra |
 
-### 17.3. Revisión final de evidencias E80–E92
+### 17.3. Revisión final de evidencias E80–E98
 
 | Evidencia | Estado | Resultado comprobado |
 |---|---|---|
@@ -524,13 +555,19 @@ Se encontraron **92 imágenes PNG**, E01–E92, sin huecos ni nombres duplicados
 | E90 | Correcta | CRL publicada y accesible por HTTP con fechas de validez. |
 | E91 | Correcta | Ocho grants limitados a `DELETE`, `INSERT`, `SELECT`, `UPDATE` para `.20` y `.30`; no se muestran hashes. |
 | E92 | Correcta | `certutil -urlfetch -verify` descarga la CRL base y declara correcta la comprobación de revocación del certificado final. |
+| E93 | Correcta, con alcance limitado | Fallan las conexiones TCP directas a HTTP en NODO2, NODO3 y NODO4 desde las fuentes que aparecen en la captura; HTTPS por NODO1 responde 200 y presenta ambos backends. No prueba 3306. |
+| E94 | Correcta | NODO2 aparece desconectado y NODO3 responde HTTP 200 mediante NODO1. |
+| E95 | Correcta | La edición del alumno ID 24 se completa en NODO3 con los valores mostrados mientras NODO2 está apagado. |
+| E96 | Correcta | Consulta SQL en NODO4 confirma el nombre y email del ID 24 durante la caída. |
+| E97 | Correcta | Tras iniciar NODO2, HTTPS responde 200 y la cabecera identifica `10.28.3.20:80`. |
+| E98 | Correcta, con alcance limitado | En 12 peticiones se observan 9 respuestas de NODO2 y 3 de NODO3; el reparto de la muestra es 75 %/25 %. |
 
 ### 17.4. Contradicciones y limitaciones detectadas
 
 1. E64 contiene un error al consultar `daw26ikf.alumno` (singular); la consulta posterior usa `alumnos` y muestra resultados. No es evidencia de pérdida de datos.
 2. Las versiones de PHP son distintas: 8.1.2 en NODO2 y 8.2.12 en NODO3. No se muestra una prueba de compatibilidad completa.
 3. E81 confirma resolución mediante `hosts` en el cliente Windows capturado; no demuestra que todos los nodos/clientes tengan la misma resolución.
-4. Se usan pruebas negativas desde el host Windows y NODO1; no debe afirmarse un bloqueo universal desde cualquier origen sin ampliar las pruebas.
+4. Se usan pruebas negativas desde el host Windows, NODO1 y los orígenes de cliente visibles en E93; no debe afirmarse un bloqueo universal desde cualquier origen sin ampliar las pruebas.
 5. E76 omite revocación mediante `--ssl-no-revoke`; E92 aporta una comprobación posterior correcta desde el cliente capturado.
-6. El conjunto prueba caída de NODO3, pero no de NODO1 o NODO4; existe un punto único de fallo en balanceador y base de datos.
+6. Las pruebas de alta disponibilidad cubren la caída individual de NODO2 (E94–E97) y NODO3 (E52–E66), con NODO1 y NODO4 operativos. No se ha probado la caída simultánea de varios nodos ni la tolerancia a fallos de NODO1 o NODO4; ambos siguen siendo puntos únicos de fallo.
 
